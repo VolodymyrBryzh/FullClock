@@ -1,133 +1,274 @@
-import React, { useState, useEffect } from 'react';
-import { useCurrentTime } from './hooks/useCurrentTime.ts';
+import React, { useCallback, useState } from 'react';
 import { Clock } from './components/Clock.tsx';
 import {
+  ClockIcon,
+  GithubIcon,
   MaximizeIcon,
   MinimizeIcon,
-  GithubIcon,
+  PauseIcon,
+  PlayIcon,
+  ResetIcon,
+  SettingsIcon,
+  TimerIcon,
+  ToggleHideSecondsIcon,
+  ToggleShowSecondsIcon,
   ToggleTo12Icon,
   ToggleTo24Icon,
-  ToggleShowSecondsIcon,
-  ToggleHideSecondsIcon
 } from './components/Icons.tsx';
+import { SettingsPanel } from './components/SettingsPanel.tsx';
+import { TimerDisplay } from './components/TimerDisplay.tsx';
+import { UpdatePrompt } from './components/UpdatePrompt.tsx';
+import { useAutoHide } from './hooks/useAutoHide.ts';
+import { useCountdown } from './hooks/useCountdown.ts';
+import { useCurrentTime, type ClockPrecision } from './hooks/useCurrentTime.ts';
+import { useFullscreen } from './hooks/useFullscreen.ts';
+import { useKeyboardShortcuts } from './hooks/useKeyboardShortcuts.ts';
+import { usePixelShift } from './hooks/usePixelShift.ts';
+import { useSettings } from './hooks/useSettings.ts';
+import { useWakeLock } from './hooks/useWakeLock.ts';
+import { playAlarm } from './lib/alarm.ts';
+import { formatDate } from './lib/format.ts';
+import { THEME_COLORS } from './lib/theme.ts';
+
+type Mode = 'clock' | 'timer';
+
+const TIMER_DURATION_MS = 5 * 60_000;
 
 const controlButtonClass =
-  'p-3 bg-black text-gray-400 font-semibold rounded-full border border-gray-800 hover:bg-gray-950 hover:text-gray-100 hover:border-gray-600 focus:outline-none focus:ring-2 focus:ring-gray-700/75 transition-all';
-
-function readBooleanSetting(key: string, fallback = false): boolean {
-  try {
-    const stored = localStorage.getItem(key);
-    return stored !== null ? JSON.parse(stored) === true : fallback;
-  } catch {
-    return fallback;
-  }
-}
-
-function writeBooleanSetting(key: string, value: boolean): void {
-  try {
-    localStorage.setItem(key, JSON.stringify(value));
-  } catch {
-    // Приватний режим або переповнене сховище — налаштування просто не збережеться.
-  }
-}
+  'p-2.5 sm:p-3 bg-black text-gray-400 font-semibold rounded-full border border-gray-800 hover:bg-gray-950 hover:text-gray-100 hover:border-gray-600 focus:outline-none focus:ring-2 focus:ring-gray-700/75 transition-all';
 
 function App(): React.ReactNode {
-  const currentTime = useCurrentTime();
-  const [isFullscreen, setIsFullscreen] = useState<boolean>(() => !!document.fullscreenElement);
+  const [settings, updateSettings] = useSettings();
+  const [mode, setMode] = useState<Mode>('clock');
+  const [isSettingsOpen, setIsSettingsOpen] = useState(false);
 
-  // Зчитуємо початкові значення з localStorage
-  const [is12Hour, setIs12Hour] = useState<boolean>(() => readBooleanSetting('clock_is_12_hour'));
-  const [showSeconds, setShowSeconds] = useState<boolean>(() => readBooleanSetting('clock_show_seconds'));
+  const isTimerMode = mode === 'timer';
+  const precision: ClockPrecision = isTimerMode
+    ? 'off'
+    : settings.showSeconds
+      ? 'seconds'
+      : 'minutes';
 
-  useEffect(() => {
-    const handleFullscreenChange = () => {
-      setIsFullscreen(!!document.fullscreenElement);
-    };
-    document.addEventListener('fullscreenchange', handleFullscreenChange);
-    return () => document.removeEventListener('fullscreenchange', handleFullscreenChange);
+  const currentTime = useCurrentTime(precision);
+  const {
+    isFullscreen,
+    supported: fullscreenSupported,
+    toggle: toggleFullscreen,
+  } = useFullscreen();
+  const { controlsVisible } = useAutoHide(3500, !isSettingsOpen);
+  const wakeLockStatus = useWakeLock(settings.keepAwake);
+  const pixelShift = usePixelShift(settings.antiBurnIn);
+
+  const handleTimerFinish = useCallback((): void => {
+    playAlarm();
+  }, []);
+  const timer = useCountdown(TIMER_DURATION_MS, handleTimerFinish);
+
+  const toggleMode = useCallback((): void => {
+    setMode((current) => (current === 'clock' ? 'timer' : 'clock'));
   }, []);
 
-  const toggleFullscreen = async () => {
-    try {
-      if (!document.fullscreenElement) {
-        await document.documentElement.requestFullscreen();
-      } else {
-        await document.exitFullscreen();
-      }
-    } catch (error) {
-      console.error('Не вдалося перемкнути повноекранний режим:', error);
+  const toggleTimer = useCallback((): void => {
+    if (timer.isRunning) {
+      timer.pause();
+    } else {
+      timer.start();
     }
-  };
+  }, [timer]);
 
-  const handleToggleFormat = () => {
-    setIs12Hour((prev) => {
-      const newValue = !prev;
-      writeBooleanSetting('clock_is_12_hour', newValue);
-      return newValue;
-    });
-  };
+  useKeyboardShortcuts({
+    f: () => {
+      void toggleFullscreen();
+    },
+    s: () => updateSettings({ showSeconds: !settings.showSeconds }),
+    m: () => updateSettings({ is12Hour: !settings.is12Hour }),
+    d: () => updateSettings({ showDate: !settings.showDate }),
+    t: toggleMode,
+    escape: () => setIsSettingsOpen(false),
+    ...(isTimerMode ? { ' ': toggleTimer, r: timer.reset } : {}),
+  });
 
-  const handleToggleSeconds = () => {
-    setShowSeconds((prev) => {
-      const newValue = !prev;
-      writeBooleanSetting('clock_show_seconds', newValue);
-      return newValue;
-    });
-  };
+  const hiddenClass = controlsVisible ? 'opacity-100' : 'pointer-events-none opacity-0';
+  const mainStyle = {
+    '--clock-color': THEME_COLORS[settings.theme],
+  } as React.CSSProperties;
 
   return (
-    <main className="min-h-screen bg-black text-gray-100 flex flex-col items-center justify-center font-sans antialiased relative">
-      <Clock time={currentTime} is12Hour={is12Hour} showSeconds={showSeconds} />
+    <main
+      className={`relative flex min-h-dvh flex-col items-center justify-center bg-black font-sans antialiased ${
+        controlsVisible ? '' : 'cursor-hidden'
+      }`}
+      style={mainStyle}
+    >
+      <div
+        className="clock-display flex w-full flex-col items-center justify-center gap-[clamp(0.5rem,2vh,1.5rem)] px-2"
+        style={{
+          transform: `translate3d(${pixelShift.x}px, ${pixelShift.y}px, 0)`,
+          opacity: settings.brightness,
+          color: 'var(--clock-color)',
+        }}
+      >
+        {isTimerMode ? (
+          <TimerDisplay remainingMs={timer.remainingMs} isRunning={timer.isRunning} />
+        ) : (
+          <Clock
+            time={currentTime}
+            is12Hour={settings.is12Hour}
+            showSeconds={settings.showSeconds}
+          />
+        )}
+
+        {!isTimerMode && settings.showDate && (
+          <p className="clock-date">{formatDate(currentTime)}</p>
+        )}
+      </div>
 
       {/* Кнопка-посилання на GitHub */}
       <a
         href="https://github.com/VolodymyrBryzh/FullClock"
         target="_blank"
         rel="noopener noreferrer"
-        className={`absolute bottom-5 left-5 z-10 ${controlButtonClass}`}
+        className={`absolute bottom-[max(1.25rem,env(safe-area-inset-bottom))] left-[max(1.25rem,env(safe-area-inset-left))] z-30 hidden transition-opacity duration-300 sm:block ${controlButtonClass} ${hiddenClass}`}
         title="Відкрити GitHub репозиторій"
         aria-label="Відкрити GitHub репозиторій"
       >
         <GithubIcon />
       </a>
 
+      {/* Керування таймером */}
+      {isTimerMode && !isSettingsOpen && (
+        <div
+          data-controls
+          className={`absolute bottom-[max(5.75rem,calc(env(safe-area-inset-bottom)+5rem))] left-1/2 z-30 flex -translate-x-1/2 items-center gap-2 transition-opacity duration-300 sm:gap-3 ${hiddenClass}`}
+        >
+          <button
+            type="button"
+            onClick={() => timer.addMinutes(1)}
+            className={controlButtonClass}
+            title="Додати хвилину"
+            aria-label="Додати хвилину"
+          >
+            <span className="flex h-8 w-8 items-center justify-center text-sm font-semibold">
+              +1
+            </span>
+          </button>
+
+          <button
+            type="button"
+            onClick={toggleTimer}
+            className={controlButtonClass}
+            title={timer.isRunning ? 'Пауза' : 'Запустити таймер'}
+            aria-label={timer.isRunning ? 'Пауза' : 'Запустити таймер'}
+          >
+            {timer.isRunning ? <PauseIcon /> : <PlayIcon />}
+          </button>
+
+          <button
+            type="button"
+            onClick={() => timer.addMinutes(5)}
+            className={controlButtonClass}
+            title="Додати 5 хвилин"
+            aria-label="Додати 5 хвилин"
+          >
+            <span className="flex h-8 w-8 items-center justify-center text-sm font-semibold">
+              +5
+            </span>
+          </button>
+
+          <button
+            type="button"
+            onClick={timer.reset}
+            className={controlButtonClass}
+            title="Скинути таймер"
+            aria-label="Скинути таймер"
+          >
+            <ResetIcon />
+          </button>
+        </div>
+      )}
+
       {/* Панель керування у правому кутку */}
-      <div className="absolute bottom-5 right-5 z-10 flex gap-3">
-        {/* Кнопка перемикання секунд */}
+      <div
+        data-controls
+        className={`absolute right-[max(1.25rem,env(safe-area-inset-right))] bottom-[max(1.25rem,env(safe-area-inset-bottom))] z-30 flex items-center gap-2 transition-opacity duration-300 sm:gap-3 ${hiddenClass}`}
+      >
         <button
           type="button"
-          onClick={handleToggleSeconds}
+          onClick={() => updateSettings({ showSeconds: !settings.showSeconds })}
           className={controlButtonClass}
-          title={showSeconds ? "Вимкнути показ секунд" : "Увімкнути показ секунд"}
-          aria-label={showSeconds ? "Вимкнути показ секунд" : "Увімкнути показ секунд"}
-          aria-pressed={showSeconds}
+          title={settings.showSeconds ? 'Вимкнути показ секунд' : 'Увімкнути показ секунд'}
+          aria-label={settings.showSeconds ? 'Вимкнути показ секунд' : 'Увімкнути показ секунд'}
+          aria-pressed={settings.showSeconds}
         >
-          {showSeconds ? <ToggleHideSecondsIcon /> : <ToggleShowSecondsIcon />}
+          {settings.showSeconds ? <ToggleHideSecondsIcon /> : <ToggleShowSecondsIcon />}
         </button>
 
-        {/* Кнопка перемикання 12/24 */}
         <button
           type="button"
-          onClick={handleToggleFormat}
+          onClick={() => updateSettings({ is12Hour: !settings.is12Hour })}
           className={controlButtonClass}
-          title={is12Hour ? "Перемкнути на 24-годинний формат" : "Перемкнути на 12-годинний формат"}
-          aria-label={is12Hour ? "Перемкнути на 24-годинний формат" : "Перемкнути на 12-годинний формат"}
-          aria-pressed={is12Hour}
+          title={
+            settings.is12Hour
+              ? 'Перемкнути на 24-годинний формат'
+              : 'Перемкнути на 12-годинний формат'
+          }
+          aria-label={
+            settings.is12Hour
+              ? 'Перемкнути на 24-годинний формат'
+              : 'Перемкнути на 12-годинний формат'
+          }
+          aria-pressed={settings.is12Hour}
         >
-          {is12Hour ? <ToggleTo24Icon /> : <ToggleTo12Icon />}
+          {settings.is12Hour ? <ToggleTo24Icon /> : <ToggleTo12Icon />}
         </button>
 
-        {/* Кнопка повноекранного режиму */}
         <button
           type="button"
-          onClick={toggleFullscreen}
+          onClick={toggleMode}
           className={controlButtonClass}
-          title={isFullscreen ? "Вийти з повного екрану" : "На весь екран"}
-          aria-label={isFullscreen ? "Вийти з повного екрану" : "На весь екран"}
+          title={isTimerMode ? 'Показати годинник' : 'Показати таймер'}
+          aria-label={isTimerMode ? 'Показати годинник' : 'Показати таймер'}
         >
-          {isFullscreen ? <MinimizeIcon /> : <MaximizeIcon />}
+          {isTimerMode ? <ClockIcon /> : <TimerIcon />}
+        </button>
+
+        {fullscreenSupported && (
+          <button
+            type="button"
+            onClick={() => {
+              void toggleFullscreen();
+            }}
+            className={controlButtonClass}
+            title={isFullscreen ? 'Вийти з повного екрану' : 'На весь екран'}
+            aria-label={isFullscreen ? 'Вийти з повного екрану' : 'На весь екран'}
+          >
+            {isFullscreen ? <MinimizeIcon /> : <MaximizeIcon />}
+          </button>
+        )}
+
+        <button
+          type="button"
+          onClick={() => setIsSettingsOpen((open) => !open)}
+          className={controlButtonClass}
+          title="Налаштування"
+          aria-label="Налаштування"
+          aria-expanded={isSettingsOpen}
+          aria-haspopup="dialog"
+        >
+          <SettingsIcon />
         </button>
       </div>
+
+      {isSettingsOpen && (
+        <SettingsPanel
+          settings={settings}
+          wakeLockStatus={wakeLockStatus}
+          onChange={updateSettings}
+          onClose={() => setIsSettingsOpen(false)}
+        />
+      )}
+
+      <UpdatePrompt />
     </main>
   );
 }

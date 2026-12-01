@@ -1,6 +1,8 @@
-@import "tailwindcss";
+@import 'tailwindcss';
 
-html, body, #root {
+html,
+body,
+#root {
   margin: 0;
   padding: 0;
   width: 100%;
@@ -8,6 +10,7 @@ html, body, #root {
   background-color: #000000;
   color: #f3f4f6;
   overflow: hidden;
+  overscroll-behavior: none;
 }
 
 html {
@@ -16,6 +19,7 @@ html {
 
 body {
   -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
 }
 
 /* Animations */
@@ -41,6 +45,7 @@ body {
 :root {
   --clock-duration: 0.55s;
   --clock-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --clock-color: #f3f4f6;
 }
 
 .transition-clock-size {
@@ -57,17 +62,19 @@ body {
   grid-template-columns: 0fr;
   white-space: nowrap;
   opacity: 0;
-  transition: grid-template-columns var(--clock-duration) var(--clock-ease),
-              margin-left var(--clock-duration) var(--clock-ease),
-              opacity 0.25s ease-out;
+  transition:
+    grid-template-columns var(--clock-duration) var(--clock-ease),
+    margin-left var(--clock-duration) var(--clock-ease),
+    opacity 0.25s ease-out;
 }
 
 .collapsible.show {
   grid-template-columns: 1fr;
   opacity: 0.8;
-  transition: grid-template-columns var(--clock-duration) var(--clock-ease),
-              margin-left var(--clock-duration) var(--clock-ease),
-              opacity 0.35s ease-out 0.15s;
+  transition:
+    grid-template-columns var(--clock-duration) var(--clock-ease),
+    margin-left var(--clock-duration) var(--clock-ease),
+    opacity 0.35s ease-out 0.15s;
 }
 
 .collapsible-inner {
@@ -84,18 +91,49 @@ body {
   margin-left: 0.15em;
 }
 
-/* Поважаємо системне налаштування зменшеного руху */
-@media (prefers-reduced-motion: reduce) {
-  .animate-clock-enter {
-    animation: none;
+/* Дисплей: плавна зміна яскравості та зсув проти вигорання */
+.clock-display {
+  transition:
+    transform 3s ease-in-out,
+    opacity 0.3s ease;
+}
+
+.clock-date {
+  font-size: clamp(0.875rem, 2vw, 1.75rem);
+  letter-spacing: 0.08em;
+  opacity: 0.55;
+}
+
+/* Завершений таймер м'яко пульсує */
+@keyframes timerPulse {
+  0%,
+  100% {
+    opacity: 1;
   }
-  .transition-clock-size,
-  .collapsible {
-    transition: none;
+  50% {
+    opacity: 0.25;
   }
 }
 
+.timer-done {
+  animation: timerPulse 1s ease-in-out infinite;
+}
 
+/* Ховаємо курсор разом з елементами керування */
+.cursor-hidden,
+.cursor-hidden * {
+  cursor: none !important;
+}
 
-
-
+/* Поважаємо системне налаштування зменшеного руху */
+@media (prefers-reduced-motion: reduce) {
+  .animate-clock-enter,
+  .timer-done {
+    animation: none;
+  }
+  .transition-clock-size,
+  .collapsible,
+  .clock-display {
+    transition: none;
+  }
+}
