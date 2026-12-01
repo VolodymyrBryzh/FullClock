@@ -57,12 +57,6 @@ const wakeLockHint = (status: WakeLockStatus): string => {
   return status === 'active' ? 'Екран не згасне' : 'Неактивний';
 };
 
-const Kbd: React.FC<{ children: React.ReactNode }> = ({ children }) => (
-  <kbd className="rounded border border-gray-700 bg-gray-900 px-1 py-0.5 font-mono text-[10px] text-gray-300">
-    {children}
-  </kbd>
-);
-
 export const SettingsPanel: React.FC<SettingsPanelProps> = ({
   settings,
   wakeLockStatus,
@@ -167,21 +161,6 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({
         checked={settings.antiBurnIn}
         onChange={(checked) => onChange({ antiBurnIn: checked })}
       />
-
-      <div className="my-2 h-px bg-gray-800" />
-
-      <div className="space-y-1.5 px-1 text-[11px] leading-relaxed text-gray-500">
-        <p className="font-medium text-gray-400">Клавіші</p>
-        <p className="flex flex-wrap items-center gap-1">
-          <Kbd>F</Kbd> повний екран <Kbd>S</Kbd> секунди <Kbd>M</Kbd> 12/24
-        </p>
-        <p className="flex flex-wrap items-center gap-1">
-          <Kbd>D</Kbd> дата <Kbd>T</Kbd> таймер <Kbd>P</Kbd> проєкція
-        </p>
-        <p className="flex flex-wrap items-center gap-1">
-          <Kbd>Пробіл</Kbd> старт/пауза таймера
-        </p>
-      </div>
     </section>
   </>
 );

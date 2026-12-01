@@ -2,7 +2,6 @@ import React, { useCallback, useState } from 'react';
 import { Clock } from './components/Clock.tsx';
 import {
   ClockIcon,
-  GithubIcon,
   MaximizeIcon,
   MinimizeIcon,
   PauseIcon,
@@ -11,10 +10,6 @@ import {
   ResetIcon,
   SettingsIcon,
   TimerIcon,
-  ToggleHideSecondsIcon,
-  ToggleShowSecondsIcon,
-  ToggleTo12Icon,
-  ToggleTo24Icon,
 } from './components/Icons.tsx';
 import { SettingsPanel } from './components/SettingsPanel.tsx';
 import { TimerDisplay } from './components/TimerDisplay.tsx';
@@ -36,8 +31,11 @@ type Mode = 'clock' | 'timer';
 
 const TIMER_DURATION_MS = 5 * 60_000;
 
-const controlButtonClass =
-  'p-2.5 sm:p-3 bg-black text-gray-400 font-semibold rounded-full border border-gray-800 hover:bg-gray-950 hover:text-gray-100 hover:border-gray-600 focus:outline-none focus:ring-2 focus:ring-gray-700/75 transition-all';
+const toolbarClass =
+  'flex items-center gap-1 rounded-full border border-white/10 bg-black/70 p-1 shadow-lg shadow-black/40 backdrop-blur-md';
+
+const toolbarButtonClass =
+  'flex h-10 w-10 items-center justify-center rounded-full text-gray-400 transition-colors hover:bg-white/10 hover:text-gray-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-white/25 [&_svg]:h-5 [&_svg]:w-5';
 
 function App(): React.ReactNode {
   const [settings, updateSettings] = useSettings();
@@ -133,40 +131,26 @@ function App(): React.ReactNode {
         )}
       </div>
 
-      {/* Кнопка-посилання на GitHub */}
-      <a
-        href="https://github.com/VolodymyrBryzh/FullClock"
-        target="_blank"
-        rel="noopener noreferrer"
-        className={`absolute bottom-[max(1.25rem,env(safe-area-inset-bottom))] left-[max(1.25rem,env(safe-area-inset-left))] z-30 hidden transition-opacity duration-300 sm:block ${controlButtonClass} ${hiddenClass}`}
-        title="Відкрити GitHub репозиторій"
-        aria-label="Відкрити GitHub репозиторій"
-      >
-        <GithubIcon />
-      </a>
-
       {/* Керування таймером */}
       {isTimerMode && !isSettingsOpen && (
         <div
           data-controls
-          className={`absolute bottom-[max(5.75rem,calc(env(safe-area-inset-bottom)+5rem))] left-1/2 z-30 flex -translate-x-1/2 items-center gap-2 transition-opacity duration-300 sm:gap-3 ${hiddenClass}`}
+          className={`absolute bottom-[max(5.75rem,calc(env(safe-area-inset-bottom)+5rem))] left-1/2 z-30 -translate-x-1/2 transition-opacity duration-300 ${toolbarClass} ${hiddenClass}`}
         >
           <button
             type="button"
             onClick={() => timer.addMinutes(1)}
-            className={controlButtonClass}
+            className={`${toolbarButtonClass} text-sm font-semibold`}
             title="Додати хвилину"
             aria-label="Додати хвилину"
           >
-            <span className="flex h-8 w-8 items-center justify-center text-sm font-semibold">
-              +1
-            </span>
+            +1
           </button>
 
           <button
             type="button"
             onClick={toggleTimer}
-            className={controlButtonClass}
+            className="flex h-11 w-11 items-center justify-center rounded-full bg-gray-100 text-gray-900 transition-colors hover:bg-white focus:outline-none focus-visible:ring-2 focus-visible:ring-white/40 [&_svg]:h-5 [&_svg]:w-5"
             title={timer.isRunning ? 'Пауза' : 'Запустити таймер'}
             aria-label={timer.isRunning ? 'Пауза' : 'Запустити таймер'}
           >
@@ -176,19 +160,17 @@ function App(): React.ReactNode {
           <button
             type="button"
             onClick={() => timer.addMinutes(5)}
-            className={controlButtonClass}
+            className={`${toolbarButtonClass} text-sm font-semibold`}
             title="Додати 5 хвилин"
             aria-label="Додати 5 хвилин"
           >
-            <span className="flex h-8 w-8 items-center justify-center text-sm font-semibold">
-              +5
-            </span>
+            +5
           </button>
 
           <button
             type="button"
             onClick={timer.reset}
-            className={controlButtonClass}
+            className={toolbarButtonClass}
             title="Скинути таймер"
             aria-label="Скинути таймер"
           >
@@ -200,42 +182,12 @@ function App(): React.ReactNode {
       {/* Панель керування у правому кутку */}
       <div
         data-controls
-        className={`absolute right-[max(1.25rem,env(safe-area-inset-right))] bottom-[max(1.25rem,env(safe-area-inset-bottom))] z-30 flex items-center gap-2 transition-opacity duration-300 sm:gap-3 ${hiddenClass}`}
+        className={`absolute right-[max(1.25rem,env(safe-area-inset-right))] bottom-[max(1.25rem,env(safe-area-inset-bottom))] z-30 transition-opacity duration-300 ${toolbarClass} ${hiddenClass}`}
       >
         <button
           type="button"
-          onClick={() => updateSettings({ showSeconds: !settings.showSeconds })}
-          className={controlButtonClass}
-          title={settings.showSeconds ? 'Вимкнути показ секунд' : 'Увімкнути показ секунд'}
-          aria-label={settings.showSeconds ? 'Вимкнути показ секунд' : 'Увімкнути показ секунд'}
-          aria-pressed={settings.showSeconds}
-        >
-          {settings.showSeconds ? <ToggleHideSecondsIcon /> : <ToggleShowSecondsIcon />}
-        </button>
-
-        <button
-          type="button"
-          onClick={() => updateSettings({ is12Hour: !settings.is12Hour })}
-          className={controlButtonClass}
-          title={
-            settings.is12Hour
-              ? 'Перемкнути на 24-годинний формат'
-              : 'Перемкнути на 12-годинний формат'
-          }
-          aria-label={
-            settings.is12Hour
-              ? 'Перемкнути на 24-годинний формат'
-              : 'Перемкнути на 12-годинний формат'
-          }
-          aria-pressed={settings.is12Hour}
-        >
-          {settings.is12Hour ? <ToggleTo24Icon /> : <ToggleTo12Icon />}
-        </button>
-
-        <button
-          type="button"
           onClick={toggleMode}
-          className={controlButtonClass}
+          className={toolbarButtonClass}
           title={isTimerMode ? 'Показати годинник' : 'Показати таймер'}
           aria-label={isTimerMode ? 'Показати годинник' : 'Показати таймер'}
         >
@@ -248,7 +200,7 @@ function App(): React.ReactNode {
             onClick={() => {
               void toggleFullscreen();
             }}
-            className={controlButtonClass}
+            className={toolbarButtonClass}
             title={isFullscreen ? 'Вийти з повного екрану' : 'На весь екран'}
             aria-label={isFullscreen ? 'Вийти з повного екрану' : 'На весь екран'}
           >
@@ -260,24 +212,27 @@ function App(): React.ReactNode {
           <button
             type="button"
             onClick={projection.toggle}
-            className={`${controlButtonClass} max-sm:hidden`}
+            className={`${toolbarButtonClass} max-sm:hidden ${
+              projection.isProjecting
+                ? 'bg-emerald-500/15 text-emerald-300 hover:bg-emerald-500/20'
+                : ''
+            }`}
             title={projection.isProjecting ? 'Закрити проєкцію' : 'Проєктувати на другий екран'}
             aria-label={
               projection.isProjecting ? 'Закрити проєкцію' : 'Проєктувати на другий екран'
             }
             aria-pressed={projection.isProjecting}
-            style={
-              projection.isProjecting ? { color: '#6ee7b7', borderColor: '#047857' } : undefined
-            }
           >
             <ProjectIcon />
           </button>
         )}
 
+        <span className="mx-0.5 h-6 w-px bg-white/10" aria-hidden="true" />
+
         <button
           type="button"
           onClick={() => setIsSettingsOpen((open) => !open)}
-          className={controlButtonClass}
+          className={toolbarButtonClass}
           title="Налаштування"
           aria-label="Налаштування"
           aria-expanded={isSettingsOpen}
