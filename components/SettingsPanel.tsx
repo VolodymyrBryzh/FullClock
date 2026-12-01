@@ -176,7 +176,7 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({
           <Kbd>F</Kbd> повний екран <Kbd>S</Kbd> секунди <Kbd>M</Kbd> 12/24
         </p>
         <p className="flex flex-wrap items-center gap-1">
-          <Kbd>D</Kbd> дата <Kbd>T</Kbd> таймер <Kbd>R</Kbd> скинути
+          <Kbd>D</Kbd> дата <Kbd>T</Kbd> таймер <Kbd>P</Kbd> проєкція
         </p>
         <p className="flex flex-wrap items-center gap-1">
           <Kbd>Пробіл</Kbd> старт/пауза таймера

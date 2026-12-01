@@ -2,6 +2,8 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 
 export interface CountdownControls {
   remainingMs: number;
+  /** Абсолютний час завершення (ms since epoch); null, коли таймер не йде. */
+  endsAt: number | null;
   isRunning: boolean;
   isFinished: boolean;
   start: () => void;
@@ -18,6 +20,7 @@ const MAX_DURATION_MS = 24 * 60 * 60 * 1000;
  */
 export function useCountdown(initialDurationMs: number, onFinish?: () => void): CountdownControls {
   const [remainingMs, setRemainingMs] = useState(initialDurationMs);
+  const [endsAt, setEndsAt] = useState<number | null>(null);
   const [isRunning, setIsRunning] = useState(false);
   const endsAtRef = useRef<number | null>(null);
   const onFinishRef = useRef(onFinish);
@@ -30,7 +33,9 @@ export function useCountdown(initialDurationMs: number, onFinish?: () => void): 
     if (isRunning) return;
 
     const base = remainingMs > 0 ? remainingMs : initialDurationMs;
-    endsAtRef.current = Date.now() + base;
+    const nextEndsAt = Date.now() + base;
+    endsAtRef.current = nextEndsAt;
+    setEndsAt(nextEndsAt);
     setRemainingMs(base);
     setIsRunning(true);
   }, [initialDurationMs, isRunning, remainingMs]);
@@ -43,11 +48,13 @@ export function useCountdown(initialDurationMs: number, onFinish?: () => void): 
       setRemainingMs(Math.max(0, endsAt - Date.now()));
     }
     endsAtRef.current = null;
+    setEndsAt(null);
     setIsRunning(false);
   }, [isRunning]);
 
   const reset = useCallback((): void => {
     endsAtRef.current = null;
+    setEndsAt(null);
     setIsRunning(false);
     setRemainingMs(initialDurationMs);
   }, [initialDurationMs]);
@@ -59,7 +66,9 @@ export function useCountdown(initialDurationMs: number, onFinish?: () => void): 
 
       setRemainingMs(next);
       if (isRunning) {
-        endsAtRef.current = Date.now() + next;
+        const nextEndsAt = Date.now() + next;
+        endsAtRef.current = nextEndsAt;
+        setEndsAt(nextEndsAt);
       }
     },
     [isRunning, remainingMs],
@@ -74,6 +83,7 @@ export function useCountdown(initialDurationMs: number, onFinish?: () => void): 
       if (disposed) return;
       disposed = true;
       endsAtRef.current = null;
+      setEndsAt(null);
       setRemainingMs(0);
       setIsRunning(false);
       onFinishRef.current?.();
@@ -108,6 +118,7 @@ export function useCountdown(initialDurationMs: number, onFinish?: () => void): 
 
   return {
     remainingMs,
+    endsAt,
     isRunning,
     isFinished: remainingMs === 0 && !isRunning,
     start,

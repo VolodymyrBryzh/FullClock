@@ -7,6 +7,7 @@ import {
   MinimizeIcon,
   PauseIcon,
   PlayIcon,
+  ProjectIcon,
   ResetIcon,
   SettingsIcon,
   TimerIcon,
@@ -24,6 +25,7 @@ import { useCurrentTime, type ClockPrecision } from './hooks/useCurrentTime.ts';
 import { useFullscreen } from './hooks/useFullscreen.ts';
 import { useKeyboardShortcuts } from './hooks/useKeyboardShortcuts.ts';
 import { usePixelShift } from './hooks/usePixelShift.ts';
+import { useProjection } from './hooks/useProjection.ts';
 import { useSettings } from './hooks/useSettings.ts';
 import { useWakeLock } from './hooks/useWakeLock.ts';
 import { playAlarm } from './lib/alarm.ts';
@@ -63,6 +65,13 @@ function App(): React.ReactNode {
     playAlarm();
   }, []);
   const timer = useCountdown(TIMER_DURATION_MS, handleTimerFinish);
+  const projection = useProjection({
+    settings,
+    mode,
+    timerRemainingMs: timer.remainingMs,
+    timerEndsAt: timer.endsAt,
+    timerRunning: timer.isRunning,
+  });
 
   const toggleMode = useCallback((): void => {
     setMode((current) => (current === 'clock' ? 'timer' : 'clock'));
@@ -84,6 +93,7 @@ function App(): React.ReactNode {
     m: () => updateSettings({ is12Hour: !settings.is12Hour }),
     d: () => updateSettings({ showDate: !settings.showDate }),
     t: toggleMode,
+    p: projection.toggle,
     escape: () => setIsSettingsOpen(false),
     ...(isTimerMode ? { ' ': toggleTimer, r: timer.reset } : {}),
   });
@@ -246,6 +256,24 @@ function App(): React.ReactNode {
           </button>
         )}
 
+        {projection.supported && (
+          <button
+            type="button"
+            onClick={projection.toggle}
+            className={`${controlButtonClass} max-sm:hidden`}
+            title={projection.isProjecting ? 'Закрити проєкцію' : 'Проєктувати на другий екран'}
+            aria-label={
+              projection.isProjecting ? 'Закрити проєкцію' : 'Проєктувати на другий екран'
+            }
+            aria-pressed={projection.isProjecting}
+            style={
+              projection.isProjecting ? { color: '#6ee7b7', borderColor: '#047857' } : undefined
+            }
+          >
+            <ProjectIcon />
+          </button>
+        )}
+
         <button
           type="button"
           onClick={() => setIsSettingsOpen((open) => !open)}
@@ -266,6 +294,16 @@ function App(): React.ReactNode {
           onChange={updateSettings}
           onClose={() => setIsSettingsOpen(false)}
         />
+      )}
+
+      {projection.notice && (
+        <div
+          role="status"
+          aria-live="polite"
+          className="pointer-events-none absolute top-[max(1.25rem,env(safe-area-inset-top))] left-1/2 z-40 w-[min(32rem,calc(100vw-2.5rem))] -translate-x-1/2 rounded-2xl border border-gray-800 bg-gray-950/95 px-4 py-2 text-center text-xs leading-relaxed text-gray-300 shadow-xl backdrop-blur"
+        >
+          {projection.notice}
+        </div>
       )}
 
       <UpdatePrompt />

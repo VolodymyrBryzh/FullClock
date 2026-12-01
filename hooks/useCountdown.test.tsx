@@ -86,4 +86,27 @@ describe('useCountdown', () => {
     expect(result.current.remainingMs).toBe(1000);
     expect(result.current.isRunning).toBe(true);
   });
+
+  it('exposes the absolute end time only while the timer is running', () => {
+    const { result } = renderHook(() => useCountdown(60_000));
+    expect(result.current.endsAt).toBeNull();
+
+    act(() => result.current.start());
+    const startedAt = Date.now() + 60_000;
+    expect(result.current.endsAt).toBe(startedAt);
+
+    act(() => {
+      vi.advanceTimersByTime(30_000);
+    });
+    expect(result.current.endsAt).toBe(startedAt);
+
+    act(() => result.current.addMinutes(1));
+    expect(result.current.endsAt).toBe(Date.now() + 90_000);
+
+    act(() => result.current.pause());
+    expect(result.current.endsAt).toBeNull();
+
+    act(() => result.current.reset());
+    expect(result.current.endsAt).toBeNull();
+  });
 });

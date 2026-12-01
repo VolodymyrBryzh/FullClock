@@ -1,6 +1,8 @@
 import React from 'react';
 import ReactDOM from 'react-dom/client';
 import App from './App.tsx';
+import { ProjectionView } from './components/ProjectionView.tsx';
+import { isProjectionWindow } from './lib/projection.ts';
 import { initPWA } from './lib/pwa.ts';
 
 // Реєструємо сервіс-воркер: офлайн-робота + пропозиція оновитися
@@ -12,8 +14,6 @@ if (!rootElement) {
 }
 
 const root = ReactDOM.createRoot(rootElement);
-root.render(
-  <React.StrictMode>
-    <App />
-  </React.StrictMode>,
-);
+const isProjection = isProjectionWindow();
+
+root.render(<React.StrictMode>{isProjection ? <ProjectionView /> : <App />}</React.StrictMode>);
