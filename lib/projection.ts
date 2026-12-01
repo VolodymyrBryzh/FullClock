@@ -37,9 +37,11 @@ export interface ProjectionSnapshot {
   settings: Settings;
   mode: ProjectionMode;
   timerRemainingMs: number;
+  timerDurationMs: number;
   /** Абсолютний час завершення таймера; null, коли таймер на паузі. */
   timerEndsAt: number | null;
   timerRunning: boolean;
+  timerPaused: boolean;
 }
 
 export type ProjectionMessage =

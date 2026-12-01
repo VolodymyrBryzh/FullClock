@@ -48,12 +48,17 @@ describe('useCountdown', () => {
 
     const paused = result.current.remainingMs;
     expect(paused).toBe(55_000);
+    expect(result.current.isPaused).toBe(true);
 
     act(() => {
       vi.advanceTimersByTime(10_000);
     });
     expect(result.current.remainingMs).toBe(paused);
     expect(result.current.isRunning).toBe(false);
+
+    act(() => result.current.start());
+    expect(result.current.isPaused).toBe(false);
+    expect(result.current.isRunning).toBe(true);
   });
 
   it('adds minutes to a running timer and resets to the default', () => {
@@ -108,5 +113,33 @@ describe('useCountdown', () => {
 
     act(() => result.current.reset());
     expect(result.current.endsAt).toBeNull();
+  });
+
+  it('sets a preset duration and starts the countdown immediately', () => {
+    const { result } = renderHook(() => useCountdown(5 * 60_000));
+
+    act(() => result.current.setMinutes(10, true));
+    expect(result.current.durationMs).toBe(10 * 60_000);
+    expect(result.current.remainingMs).toBe(10 * 60_000);
+    expect(result.current.isRunning).toBe(true);
+
+    act(() => result.current.pause());
+    expect(result.current.isPaused).toBe(true);
+
+    act(() => result.current.reset());
+    expect(result.current.remainingMs).toBe(10 * 60_000);
+    expect(result.current.isRunning).toBe(false);
+    expect(result.current.isPaused).toBe(false);
+  });
+
+  it('changes the duration with ± minutes while the timer is idle', () => {
+    const { result } = renderHook(() => useCountdown(5 * 60_000));
+
+    act(() => result.current.addMinutes(-1));
+    expect(result.current.remainingMs).toBe(4 * 60_000);
+    expect(result.current.durationMs).toBe(4 * 60_000);
+
+    act(() => result.current.reset());
+    expect(result.current.remainingMs).toBe(4 * 60_000);
   });
 });

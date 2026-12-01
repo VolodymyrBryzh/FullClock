@@ -118,6 +118,10 @@ export const ProjectionView: React.FC = () => {
     snapshot?.timerRunning === true &&
     timerEndsAt !== null &&
     timerEndsAt > now;
+  const timerDurationMs = mode === 'timer' ? (snapshot?.timerDurationMs ?? 0) : 0;
+  const timerProgress =
+    timerDurationMs > 0 ? Math.min(1, Math.max(0, remainingMs / timerDurationMs)) : 0;
+  const timerPaused = mode === 'timer' && snapshot?.timerPaused === true;
   const mainStyle = {
     '--clock-color': THEME_COLORS[settings.theme],
   } as React.CSSProperties;
@@ -147,7 +151,12 @@ export const ProjectionView: React.FC = () => {
         }}
       >
         {mode === 'timer' ? (
-          <TimerDisplay remainingMs={remainingMs} isRunning={timerRunning} />
+          <TimerDisplay
+            remainingMs={remainingMs}
+            isRunning={timerRunning}
+            isPaused={timerPaused}
+            progress={timerProgress}
+          />
         ) : (
           <Clock
             time={currentTime}

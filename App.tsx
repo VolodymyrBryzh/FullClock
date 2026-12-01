@@ -2,6 +2,7 @@ import React, { useCallback, useState } from 'react';
 import { Clock } from './components/Clock.tsx';
 import {
   ClockIcon,
+  GithubIcon,
   MaximizeIcon,
   MinimizeIcon,
   PauseIcon,
@@ -30,6 +31,7 @@ import { THEME_COLORS } from './lib/theme.ts';
 type Mode = 'clock' | 'timer';
 
 const TIMER_DURATION_MS = 5 * 60_000;
+const TIMER_PRESETS_MIN = [1, 3, 5, 10, 25] as const;
 
 const toolbarClass =
   'flex items-center gap-1 rounded-full border border-white/10 bg-black/70 p-1 shadow-lg shadow-black/40 backdrop-blur-md';
@@ -63,12 +65,16 @@ function App(): React.ReactNode {
     playAlarm();
   }, []);
   const timer = useCountdown(TIMER_DURATION_MS, handleTimerFinish);
+  const timerProgress =
+    timer.durationMs > 0 ? Math.min(1, Math.max(0, timer.remainingMs / timer.durationMs)) : 0;
   const projection = useProjection({
     settings,
     mode,
     timerRemainingMs: timer.remainingMs,
+    timerDurationMs: timer.durationMs,
     timerEndsAt: timer.endsAt,
     timerRunning: timer.isRunning,
+    timerPaused: timer.isPaused,
   });
 
   const toggleMode = useCallback((): void => {
@@ -117,7 +123,12 @@ function App(): React.ReactNode {
         }}
       >
         {isTimerMode ? (
-          <TimerDisplay remainingMs={timer.remainingMs} isRunning={timer.isRunning} />
+          <TimerDisplay
+            remainingMs={timer.remainingMs}
+            isRunning={timer.isRunning}
+            isPaused={timer.isPaused}
+            progress={timerProgress}
+          />
         ) : (
           <Clock
             time={currentTime}
@@ -131,51 +142,82 @@ function App(): React.ReactNode {
         )}
       </div>
 
+      {/* Посилання на GitHub */}
+      <a
+        href="https://github.com/VolodymyrBryzh/FullClock"
+        target="_blank"
+        rel="noopener noreferrer"
+        className={`absolute bottom-[max(1.25rem,env(safe-area-inset-bottom))] left-[max(1.25rem,env(safe-area-inset-left))] z-30 hidden h-12 w-12 items-center justify-center rounded-full border border-white/10 bg-black/70 text-gray-400 shadow-lg shadow-black/40 backdrop-blur-md transition-opacity duration-300 hover:bg-white/10 hover:text-gray-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-white/25 sm:flex [&_svg]:h-5 [&_svg]:w-5 ${hiddenClass}`}
+        title="Відкрити GitHub репозиторій"
+        aria-label="Відкрити GitHub репозиторій"
+      >
+        <GithubIcon />
+      </a>
+
       {/* Керування таймером */}
       {isTimerMode && !isSettingsOpen && (
         <div
           data-controls
-          className={`absolute bottom-[max(5.75rem,calc(env(safe-area-inset-bottom)+5rem))] left-1/2 z-30 -translate-x-1/2 transition-opacity duration-300 ${toolbarClass} ${hiddenClass}`}
+          className={`absolute bottom-[max(5.75rem,calc(env(safe-area-inset-bottom)+5rem))] left-1/2 z-30 flex -translate-x-1/2 flex-col items-center gap-3 transition-opacity duration-300 ${hiddenClass}`}
         >
-          <button
-            type="button"
-            onClick={() => timer.addMinutes(1)}
-            className={`${toolbarButtonClass} text-sm font-semibold`}
-            title="Додати хвилину"
-            aria-label="Додати хвилину"
-          >
-            +1
-          </button>
+          {!timer.isRunning && (
+            <div className="flex flex-wrap justify-center gap-1.5 px-4">
+              {TIMER_PRESETS_MIN.map((minutes) => (
+                <button
+                  key={minutes}
+                  type="button"
+                  onClick={() => timer.setMinutes(minutes, true)}
+                  className="rounded-full border border-white/10 bg-white/5 px-3 py-1.5 text-xs font-medium text-gray-400 transition-colors hover:border-white/20 hover:bg-white/10 hover:text-gray-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-white/25"
+                  title={`Запустити таймер на ${minutes} хв`}
+                  aria-label={`Запустити таймер на ${minutes} хв`}
+                >
+                  {minutes} хв
+                </button>
+              ))}
+            </div>
+          )}
 
-          <button
-            type="button"
-            onClick={toggleTimer}
-            className="flex h-11 w-11 items-center justify-center rounded-full bg-gray-100 text-gray-900 transition-colors hover:bg-white focus:outline-none focus-visible:ring-2 focus-visible:ring-white/40 [&_svg]:h-5 [&_svg]:w-5"
-            title={timer.isRunning ? 'Пауза' : 'Запустити таймер'}
-            aria-label={timer.isRunning ? 'Пауза' : 'Запустити таймер'}
-          >
-            {timer.isRunning ? <PauseIcon /> : <PlayIcon />}
-          </button>
+          <div className={toolbarClass}>
+            <button
+              type="button"
+              onClick={() => timer.addMinutes(-1)}
+              className={`${toolbarButtonClass} text-sm font-semibold`}
+              title="Відняти хвилину"
+              aria-label="Відняти хвилину"
+            >
+              −1
+            </button>
 
-          <button
-            type="button"
-            onClick={() => timer.addMinutes(5)}
-            className={`${toolbarButtonClass} text-sm font-semibold`}
-            title="Додати 5 хвилин"
-            aria-label="Додати 5 хвилин"
-          >
-            +5
-          </button>
+            <button
+              type="button"
+              onClick={toggleTimer}
+              className="flex h-11 w-11 items-center justify-center rounded-full bg-gray-100 text-gray-900 transition-colors hover:bg-white focus:outline-none focus-visible:ring-2 focus-visible:ring-white/40 [&_svg]:h-5 [&_svg]:w-5"
+              title={timer.isRunning ? 'Пауза' : 'Запустити таймер'}
+              aria-label={timer.isRunning ? 'Пауза' : 'Запустити таймер'}
+            >
+              {timer.isRunning ? <PauseIcon /> : <PlayIcon />}
+            </button>
 
-          <button
-            type="button"
-            onClick={timer.reset}
-            className={toolbarButtonClass}
-            title="Скинути таймер"
-            aria-label="Скинути таймер"
-          >
-            <ResetIcon />
-          </button>
+            <button
+              type="button"
+              onClick={() => timer.addMinutes(1)}
+              className={`${toolbarButtonClass} text-sm font-semibold`}
+              title="Додати хвилину"
+              aria-label="Додати хвилину"
+            >
+              +1
+            </button>
+
+            <button
+              type="button"
+              onClick={timer.reset}
+              className={toolbarButtonClass}
+              title="Скинути таймер"
+              aria-label="Скинути таймер"
+            >
+              <ResetIcon />
+            </button>
+          </div>
         </div>
       )}
 
