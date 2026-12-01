@@ -21,8 +21,8 @@ export const TimerDisplay: React.FC<TimerDisplayProps> = memo(
         : isPaused
           ? 'Пауза'
           : 'Таймер';
-    const progressPercent =
-      progress === undefined ? null : Math.round(Math.min(1, Math.max(0, progress)) * 100);
+    const progressRatio = progress === undefined ? null : Math.min(1, Math.max(0, progress));
+    const progressPercent = progressRatio === null ? null : Math.round(progressRatio * 100);
 
     return (
       <div
@@ -42,18 +42,18 @@ export const TimerDisplay: React.FC<TimerDisplayProps> = memo(
           {label}
         </span>
 
-        {progressPercent !== null && (
+        {progressRatio !== null && (
           <div
             role="progressbar"
             aria-label="Залишок часу"
             aria-valuemin={0}
             aria-valuemax={100}
-            aria-valuenow={progressPercent}
+            aria-valuenow={progressPercent ?? 0}
             className="mt-[clamp(0.75rem,1.8vh,1.25rem)] h-0.5 w-[min(58vw,22rem)] overflow-hidden rounded-full bg-white/10"
           >
             <div
-              className="h-full rounded-full bg-current opacity-70 transition-[width] duration-200 ease-linear"
-              style={{ width: `${progressPercent}%` }}
+              className="h-full w-full origin-left rounded-full bg-current opacity-70 transition-transform duration-300 ease-linear will-change-transform"
+              style={{ transform: `scaleX(${progressRatio})` }}
             />
           </div>
         )}
